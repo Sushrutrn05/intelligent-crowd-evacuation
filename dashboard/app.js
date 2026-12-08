@@ -16,6 +16,11 @@
 
   const EXIT_FALLBACK = ["#37c5e0", "#ff9d4d", "#a78bfa", "#52d68a", "#ffd166", "#ff6b8a"];
 
+  // Only the hand-authored demo layouts belong in the Building picker. The
+  // benchmark_hall_* variants are generated stress-test geometry and would
+  // otherwise clutter the menu with near-identical entries.
+  const DEMO_BUILDINGS = ["phase3_civic_center", "phase3_atrium", "three_room"];
+
   // ---------------------------------------------------------------------------
   // DOM helpers
   // ---------------------------------------------------------------------------
@@ -147,10 +152,12 @@
     state.strategyMap = new Map(catalog.strategies.map((s) => [s.id, s]));
     state.buildingMap = new Map(catalog.buildings.map((b) => [b.id, b]));
 
-    fillSelect($("buildingSelect"), catalog.buildings, "id", (b) => {
-      if (b.error) return `${b.name} (invalid)`;
-      return `${b.name} \u00b7 ${b.rooms}R/${b.corridors}C \u00b7 ${b.exits} exits`;
-    });
+    const demoBuildings = catalog.buildings.filter((b) => DEMO_BUILDINGS.includes(b.id));
+    fillSelect($("buildingSelect"), demoBuildings.length ? demoBuildings : catalog.buildings,
+      "id", (b) => {
+        if (b.error) return `${b.name} (invalid)`;
+        return `${b.name} \u00b7 ${b.rooms}R/${b.corridors}C \u00b7 ${b.exits} exits`;
+      });
     for (const option of $("buildingSelect").options) {
       const entry = state.buildingMap.get(option.value);
       if (entry && entry.error) option.disabled = true;
@@ -453,10 +460,14 @@
       $("chipStrategy").textContent = `strategy ${state.strategyMap.get(state.runRequest.strategy)?.short || state.runRequest.strategy || "\u2014"}`;
       $("chipAgents").textContent = `${fmtInt(state.runRequest.pedestrians)} people`;
       badge.hidden = false;
-      const progress = state.analytics && state.analytics.steps;
+      const a = state.analytics;
+      // A finished process is not necessarily a fully evacuated building. If
+      // people are still active (or not everyone has exited), the run hit the
+      // max-step limit and must not be labelled COMPLETE.
+      const partial = a && a.total_agents > 0 && a.exited < a.total_agents;
       badge.textContent = state.runStatus === "running"
         ? `RUNNING \u00b7 ${fmtInt(state.frameIndex)} / ${fmtInt(Math.max(0, state.frames.length - 1))} frames`
-        : state.runStatus === "done" ? "COMPLETE"
+        : state.runStatus === "done" ? (partial ? "MAX STEPS REACHED" : "COMPLETE")
           : state.runStatus === "error" ? "FAILED"
             : state.runStatus === "cancelled" ? "STOPPED" : state.runStatus.toUpperCase();
     } else {
@@ -470,7 +481,10 @@
       $("chipAgents").textContent = `${fmtInt(state.runRequest.pedestrians || 0)} people`;
       badge.hidden = true;
     }
-    $("canvasEmpty").hidden = !!state.geometry;
+    // The prompt is only for the idle preview. Hide it as soon as a run is
+    // started or any real frame/run data is loaded, and never show it over
+    // live or completed playback.
+    $("canvasEmpty").hidden = state.mode === "run" || state.frames.length > 0;
     updatePlayButton();
   }
 
@@ -490,11 +504,11 @@
       const counts = frame && frame.counts ? frame.counts : null;
       grid.innerHTML = [
         kpiCard("Completion", "\u2014", "waiting for run", "green"),
-        kpiCard("Evacuation time", "\u2014", "sim seconds", ""),
-        kpiCard("Avg. per person", "\u2014", "sim seconds", "purple"),
-        kpiCard("Peak congestion", "\u2014", "exit congestion", "orange"),
-        kpiCard("Hazard exposure", "\u2014", "avg intensity", "red"),
-        kpiCard("Active / trapped", counts ? `${fmtInt(counts.active)} / ${fmtInt(counts.trapped)}` : "\u2014", "live frame", "yellow"),
+        kpiCard("Evacuation Time", "\u2014", "sim seconds", ""),
+        kpiCard("Hazard Exposure", "\u2014", "avg intensity", "red"),
+        kpiCard("Trapped / Unsafe", counts
+          ? `${fmtInt(counts.trapped)} / ${fmtInt(counts.unsafe)}`
+          : "\u2014", counts ? "live frame" : "waiting for run", "yellow"),
       ].join("");
       return;
     }
@@ -504,16 +518,12 @@
     grid.innerHTML = [
       kpiCard("Completion", pct(a.completion, 1),
         `${fmtInt(a.exited)} of ${fmtInt(a.total_agents)} evacuated`, "green"),
-      kpiCard("Evacuation time", evacuationTime, evacuationSub, ""),
-      kpiCard("Avg. per person", `${fmt(a.average_evacuation_time_s, 1)}s`,
-        `travel ${fmt(a.average_travel_distance, 1)} m`, "purple"),
-      kpiCard("Peak congestion", fmt(a.peak_exit_congestion, 1),
-        `mean ${fmt(a.mean_exit_congestion, 1)}`, "orange"),
-      kpiCard("Hazard exposure", fmt(a.average_hazard_exposure, 2),
+      kpiCard("Evacuation Time", evacuationTime, evacuationSub, ""),
+      kpiCard("Hazard Exposure", fmt(a.average_hazard_exposure, 2),
         `${fmt(a.average_hazard_exposure_seconds, 1)}s exposed`, "red"),
-      kpiCard("Trapped / unsafe", `${fmtInt(a.trapped)} / ${fmtInt(a.unsafe_routes)}`,
+      kpiCard("Trapped / Unsafe", `${fmtInt(a.trapped)} / ${fmtInt(a.unsafe_routes)}`,
         `fallbacks ${fmtInt(a.fallback_decisions)}`, "yellow"),
-    ];
+    ].join("");
   }
 
   function metricRow(label, value, tone = "") {
@@ -531,22 +541,11 @@
     const rows = [
       metricRow("Total people", fmtInt(a.total_agents)),
       metricRow("Evacuated", `${fmtInt(a.exited)} <small>(${pct(a.completion, 1)})</small>`, "green"),
-      metricRow("Still active", fmtInt(a.active), a.active ? "orange" : "green"),
-      metricRow("Steps", fmtInt(a.steps)),
-      metricRow("Simulated time", `${fmt(a.sim_time_s, 2)} s`),
       metricRow("Evacuation time", a.evacuation_time_s !== null ? `${fmt(a.evacuation_time_s, 2)} s` : "not cleared"),
       metricRow("Average per person", `${fmt(a.average_evacuation_time_s, 2)} s`),
-      metricRow("Average travel", `${fmt(a.average_travel_distance, 2)} m`),
-      metricRow("Peak queue", fmt(a.peak_queue_total, 1)),
-      metricRow("Mean congestion", fmt(a.mean_exit_congestion, 2)),
-      metricRow("Peak room density", fmt(a.peak_room_density, 2)),
-      metricRow("Avg. hazard exposure", fmt(a.average_hazard_exposure, 3), "red"),
-      metricRow("Hazard seconds", `${fmt(a.average_hazard_exposure_seconds, 2)} s`, "red"),
+      metricRow("Peak congestion", fmt(a.peak_exit_congestion, 2), "orange"),
       metricRow("Reroutes", fmtInt(a.reroutes)),
-      metricRow("Unsafe routes", fmtInt(a.unsafe_routes), a.unsafe_routes ? "orange" : ""),
-      metricRow("No safe route", fmtInt(a.no_safe_route), a.no_safe_route ? "yellow" : ""),
-      metricRow("Trapped people", fmtInt(a.trapped), a.trapped ? "red" : "green"),
-      metricRow("Emergency fallbacks", fmtInt(a.fallback_decisions), a.fallback_decisions ? "purple" : ""),
+      metricRow("Avg. hazard exposure", fmt(a.average_hazard_exposure, 3), "red"),
     ];
     container.innerHTML = rows.join("");
   }
@@ -1342,6 +1341,9 @@
 
   function renderCompareRuns() {
     const container = $("compareRuns");
+    const allDone = state.compare.runs.length > 0 &&
+      state.compare.runs.every((run) => run.status === "done");
+    container.classList.toggle("compact", allDone);
     container.innerHTML = state.compare.runs.map((run) => {
       const status = run.status || "queued";
       const progress = Math.round((run.progress || 0) * 100);
@@ -1397,7 +1399,12 @@
         const value = valueFor(run, column.key);
         const isBest = value !== null && Number.isFinite(value) &&
           Math.abs(value - best[column.key]) < 1e-9;
-        return `<td class="${isBest ? "best" : ""}">${column.format(a)}</td>`;
+        const isNc = column.key === "evacuation" && a.evacuation_time_s === null;
+        const classes = [isBest ? "best" : "", isNc ? "nc" : ""].filter(Boolean).join(" ");
+        const title = isNc
+          ? ' title="n/c = did not reach 100% evacuation within max steps"'
+          : "";
+        return `<td class="${classes}"${title}>${column.format(a)}</td>`;
       }).join("");
       return `<tr><td><span class="compare-swatch" style="background:${run.meta.color}"></span>${escapeHtml(run.meta.label)}</td>${cells}</tr>`;
     }).join("");
@@ -1421,24 +1428,24 @@
     tableCard.style.gridColumn = "1 / -1";
     tableCard.innerHTML = `<h3>Outcome comparison</h3>
       <div class="sub">Same building, crowd and seed. Green cells mark the best value in each column.</div>
-      ${compareTable(runs)}`;
+      ${compareTable(runs)}
+      <p class="compare-footnote">n/c = did not reach 100% evacuation within max steps.</p>`;
     grid.appendChild(tableCard);
 
+    // The table already lists exposure and congestion, so only the two headline
+    // outcomes keep a bar chart. This trims the page without hiding any result.
     const charts = [
       { title: "Completion rate", key: "completion", format: (v) => `${fmt(v * 100, 0)}%`,
         value: (a) => a.completion },
       { title: "Evacuation time", key: "evac", format: (v) => `${fmt(v, 0)}s`,
         value: (a) => a.evacuation_time_s === null ? a.sim_time_s : a.evacuation_time_s },
-      { title: "Hazard exposure", key: "exposure", format: (v) => fmt(v, 2),
-        value: (a) => a.average_hazard_exposure },
-      { title: "Peak congestion", key: "congestion", format: (v) => fmt(v, 1),
-        value: (a) => a.peak_exit_congestion },
     ];
     for (const spec of charts) {
       const card = document.createElement("div");
       card.className = "compare-card";
       const canvasId = `compareBar_${spec.key}`;
-      card.innerHTML = `<h3>${spec.title}</h3><div class="sub">Lower is better${spec.key === "completion" ? " \u2014 higher is better" : ""}</div>
+      const subtitle = spec.key === "completion" ? "Higher is better" : "Lower is better";
+      card.innerHTML = `<h3>${spec.title}</h3><div class="sub">${subtitle}</div>
         <canvas class="mini-chart" id="${canvasId}" height="170"></canvas>`;
       grid.appendChild(card);
       const items = runs.map((run) => ({
@@ -1532,6 +1539,13 @@
     $("runButton").addEventListener("click", startRun);
     $("cancelButton").addEventListener("click", cancelRun);
     $("resetBtn").addEventListener("click", resetPlayback);
+    $("logToggle").addEventListener("click", () => {
+      const pre = $("runLog");
+      const expanded = pre.hidden;
+      pre.hidden = !expanded;
+      $("logToggle").textContent = expanded ? "Hide Run Log" : "Show Run Log";
+      $("logToggle").setAttribute("aria-expanded", String(expanded));
+    });
     $("playPause").addEventListener("click", () => {
       state.playing = !state.playing;
       updatePlayButton();

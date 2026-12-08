@@ -64,7 +64,7 @@
   ],
   "failed": [],
   "dashboard": {
-    "base_url": "http://127.0.0.1:49751",
+    "base_url": "http://127.0.0.1:51357",
     "backends": [
       "sequential",
       "openmp",

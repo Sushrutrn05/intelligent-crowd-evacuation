@@ -684,7 +684,7 @@ def catalog_payload() -> dict:
             "config": BASE_CONFIG if any(c["id"] == BASE_CONFIG for c in configs)
                       else (configs[0]["id"] if configs else ""),
             "seed": 12345,
-            "max_steps": 12000,
+            "max_steps": 6000,
             "threads": 4,
             "block_size": 256,
         },
@@ -955,6 +955,7 @@ class SimulationRun:
         self.stdout_fields: dict = {}
         self.analytics_cache: dict | None = None
         self.chart_cache: dict | None = None
+        self._chart_row_count = -1
         self._analytics_dirty = True
 
         self._snapshot_header: list[str] | None = None
@@ -1087,6 +1088,7 @@ class SimulationRun:
                 continue
             row = dict(zip(self.metrics_header, values))
             self.metrics_rows.append(row)
+            self.chart_cache = None
             step = _to_int(row.get("step", "0"))
             self._last_step = max(self._last_step, step)
             self._analytics_dirty = True
@@ -1180,8 +1182,12 @@ class SimulationRun:
 
     def chart(self) -> dict:
         with self.lock:
-            if self.chart_cache is None:
+            # Rebuild whenever the metrics row count changes. The old code
+            # cached the first (possibly empty) chart forever, which left the
+            # exposure chart stuck on "Waiting for run data" after a run.
+            if self.chart_cache is None or self._chart_row_count != len(self.metrics_rows):
                 self.chart_cache = metrics_chart(self.metrics_rows)
+                self._chart_row_count = len(self.metrics_rows)
             return self.chart_cache
 
     def status_payload(self) -> dict:

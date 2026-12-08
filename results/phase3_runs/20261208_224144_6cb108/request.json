@@ -1,0 +1,50 @@
+{
+  "building": "three_room",
+  "pedestrians": 300,
+  "backend": "sequential",
+  "strategy": "congestion_hazard",
+  "config": "phase2_physics.cfg",
+  "seed": 12345,
+  "max_steps": 6000,
+  "threads": 4,
+  "block_size": 256,
+  "snapshot_interval": 25,
+  "building_file": "three_room.building",
+  "building_name": "three_room",
+  "config_file": "phase2_physics.cfg",
+  "dt": 0.02,
+  "generated_spawns": {
+    "west": 150,
+    "spine": 75,
+    "east": 75
+  },
+  "created": "2026-12-08T22:41:44",
+  "hazard_plan": [
+    {
+      "id": "fire_exit",
+      "kind": "fire",
+      "x": 28.102633403898974,
+      "y": 5.0,
+      "radius": 2.5,
+      "initial_intensity": 0.85,
+      "peak_intensity": 1.0,
+      "growth_rate": 0.004,
+      "spread_rate": 0.018,
+      "max_radius": 7.5,
+      "label": "Fire near Main exit"
+    },
+    {
+      "id": "smoke_core",
+      "kind": "smoke",
+      "x": 15.0,
+      "y": 5.0,
+      "radius": 4.2,
+      "initial_intensity": 0.04,
+      "peak_intensity": 0.42,
+      "growth_rate": 0.003,
+      "spread_rate": 0.01,
+      "max_radius": 10.5,
+      "label": "Smoke plume"
+    }
+  ]
+}

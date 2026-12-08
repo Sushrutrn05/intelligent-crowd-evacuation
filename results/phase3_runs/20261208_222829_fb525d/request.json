@@ -1,0 +1,52 @@
+{
+  "building": "benchmark_hall_100",
+  "pedestrians": 1350,
+  "backend": "sequential",
+  "strategy": "baseline",
+  "config": "phase2_physics.cfg",
+  "seed": 4242,
+  "max_steps": 200,
+  "threads": 4,
+  "block_size": 256,
+  "snapshot_interval": 1,
+  "building_file": "benchmark_hall_100.building",
+  "building_name": "benchmark_hall",
+  "config_file": "phase2_physics.cfg",
+  "dt": 0.02,
+  "generated_spawns": {
+    "r0": 270,
+    "r1": 270,
+    "r2": 270,
+    "r3": 270,
+    "r4": 270
+  },
+  "created": "2026-12-08T22:28:29",
+  "hazard_plan": [
+    {
+      "id": "fire_exit",
+      "kind": "fire",
+      "x": 6.0,
+      "y": 15.0,
+      "radius": 3.0,
+      "initial_intensity": 0.85,
+      "peak_intensity": 1.0,
+      "growth_rate": 0.004,
+      "spread_rate": 0.018,
+      "max_radius": 9.0,
+      "label": "Fire near Left exit"
+    },
+    {
+      "id": "smoke_core",
+      "kind": "smoke",
+      "x": 100.0,
+      "y": 15.0,
+      "radius": 9.0,
+      "initial_intensity": 0.04,
+      "peak_intensity": 0.42,
+      "growth_rate": 0.003,
+      "spread_rate": 0.01,
+      "max_radius": 22.5,
+      "label": "Smoke plume"
+    }
+  ]
+}
