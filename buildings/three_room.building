@@ -1,0 +1,40 @@
+# Stage 2 demonstration building: three exactly adjacent walkable regions.
+# Geometry is in metres. Doors and exits are gaps in the wall segments; the
+# door/exit records below give the openings their connectivity meaning.
+name = three_room
+bounds = 0,0,30,10
+
+# Walkable regions. Shared edges are exact: west|spine at x=10, spine|east at x=20.
+room = west,West room,0,0,10,10
+corridor = spine,Central corridor,10,0,20,10
+room = east,East room,20,0,30,10
+
+# Building shell with door and exit gaps.
+wall = 0,0,30,0
+wall = 0,10,14,10
+wall = 16,10,30,10
+wall = 0,0,0,10
+wall = 30,0,30,4
+wall = 30,6,30,10
+# Interior partitions with a 2 m door opening on each.
+wall = 10,0,10,4
+wall = 10,6,10,10
+wall = 20,0,20,4
+wall = 20,6,20,10
+
+# Open doors connecting west<->spine and spine<->east.
+door = west_door,West door,10,4,10,6
+door = east_door,East door,20,4,20,6
+
+# Exits: main on the east wall of the east room, service on the top of the corridor.
+exit = main,Main exit,30,4,30,6,1,0
+exit = service,Service exit,14,10,16,10,0,1
+
+# Room-aware spawning. Counts are 20 in the west room, 10 in the corridor,
+# and 10 in the east room (40 pedestrians total).
+spawn = west,20,1,1,9,9
+spawn = spine,10,11,1,19,9
+spawn = east,10,21,1,29,9
+
+# Solid pillar in the west room, away from the door path.
+obstacle = 2,8,0.5

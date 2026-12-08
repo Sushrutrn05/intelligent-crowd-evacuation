@@ -1,0 +1,8 @@
+type,index,id,room_a,room_b,open,component,reaches_exit,room
+room,0,west,,,,0,1,
+room,1,spine,,,,0,1,
+room,2,east,,,,0,1,
+door,0,west_door,0,1,1,,,
+door,1,east_door,1,2,1,,,
+exit,0,main,,,,,,2
+exit,1,service,,,,,,1

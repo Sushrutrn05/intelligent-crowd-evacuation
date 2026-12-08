@@ -1,0 +1,4 @@
+"backend","measured_runs","median_total_ms","min_total_ms","max_total_ms","median_kernel_ms","median_transfer_ms","median_metrics_ms","exited_values"
+"sequential","5","30.75","29.615","33.8","0","0","4.533","52"
+"openmp","5","10.692","9.036","11.281","0","0","7.278","52"
+"cuda","5","151.633","117.499","170.81","50.226","0.669","69.792","52"

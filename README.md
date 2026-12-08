@@ -4,15 +4,142 @@ A reproducible pedestrian simulation implemented in five computing backends: seq
 
 > **Research scope:** Density, congestion, and low/medium/high labels are model indicators. They have not been calibrated against real pedestrian trajectories or injury outcomes.
 
+## Interactive evacuation application (Phase 3)
+
+Phase 3 adds a polished, browser-based application that drives the **real**
+Sequential, OpenMP and CUDA adaptive simulations (the same C++ engines used by the
+command-line tools). The browser never re-implements movement: a dependency-free
+Python bridge launches a native executable, streams its snapshot CSV as it is
+written, and parses every KPI and chart from the executable's own output.
+
+```text
+Browser (dashboard/index.html + app.js, canvas UI and charts)
+    |  JSON over HTTP (/api/catalog, /api/runs, /api/runs/<id>/frames, ...)
+    v
+Python bridge (scripts/phase3_dashboard.py, standard library only)
+    |  parse .building geometry once, generate configs, launch executable, tail CSVs
+    v
+C++ adaptive simulation (unchanged Phase 1/2 engines)
+    pcap_adaptive_sequential | pcap_adaptive_openmp | pcap_adaptive_cuda
+```
+
+| Hazard-aware run (Sequential) | CUDA run (atrium) | Strategy comparison |
+| --- | --- | --- |
+| ![Hazard-aware evacuation](docs/screenshots/simulation.png) | ![CUDA run](docs/screenshots/cuda_atrium.png) | ![Comparison](docs/screenshots/comparison.png) |
+
+What the application provides:
+
+- complete 2D floor plan from `.building` files - rooms, corridors, walls, doors
+  and multiple exits;
+- animated pedestrians with routes and exit assignments, growing fire/smoke,
+  congestion and danger heatmaps, and distinct **active / evacuated / trapped**
+  colours;
+- working controls for backend (Sequential / OpenMP / CUDA), building, crowd,
+  seed, strategy (nearest-exit / congestion-aware / congestion + hazard-aware),
+  start / pause / resume / reset, and playback speed;
+- live analytics - completion, evacuation time, average evacuation time, exit
+  utilisation, congestion/bottlenecks, hazard exposure, trapped counts, and
+  backend time/throughput;
+- a comparison page that runs all three strategies on identical inputs and plots
+  the real results.
+
+```powershell
+# Build the native backends, then launch the dashboard (browser opens automatically)
+cmake -S . -B build-all
+cmake --build build-all --config Release
+ctest --test-dir build-all -C Release --output-on-failure
+python scripts\phase3_dashboard.py --port 8043
+```
+
+Open `http://127.0.0.1:8043/`. No `pip install` is needed (the bridge uses only the
+Python standard library). The full architecture, API, verification results and
+limitations are in the [Phase 3 application report](docs/phase3_application.md).
+
 ## Results at a glance
 
 | Experiment | Recorded result |
 | --- | --- |
-| Implementation checks | Six CTest cases passed in the complete local build; tested backends agreed on exit counts and recorded risk categories. |
+| Implementation checks | Ten CTest cases passed in the complete local build; tested backends agreed on exit counts, correction fields and recorded risk categories. |
 | 5,000 pedestrians, 100 steps | Median movement time: sequential 2,841.54 ms; OpenMP 938.40 ms; MPI 1,436.00 ms; CUDA 138.34 ms; hybrid 284.19 ms. CUDA was 20.54× faster than sequential by this timing measure. |
 | 100 pedestrians, 12 simulated seconds | With 1 m, 2 m, and 4 m exits, 26, 44, and 52 people exited, respectively. Recorded peak density decreased from 6 to 4 to 3 people/m². |
+| Phase 2 strategies, 3 seeds × 3 backends | 100, 500 and 1000 pedestrians: every run reached 100% completion. Congestion + hazard-aware routing cut exposure from about 2.5 to about 0.6, at the cost of roughly doubling average per-person evacuation time (for example 38 s → 119 s at 1000 agents). |
+| Phase 3 application | 61/61 end-to-end checks passed: real Sequential, OpenMP and CUDA adaptive runs, legacy regression, dashboard streamed frames and real analytics, and all three comparison strategies. |
 
 These results come from one Windows laptop with one RTX 3050 GPU. Each benchmark setting had one warm-up and five measured runs. Timing scopes differ among backends, so the speed ratios describe this local benchmark rather than identical end-to-end run time. See the [validation record](docs/hybrid_validation.md), [experiment protocol](docs/experiments.md), and [raw results](results/README.md).
+
+## Phase 2 benchmark: congestion and hazard routing
+
+The corrected benchmark matrix runs the nearest-exit baseline, congestion-aware
+and congestion + hazard-aware strategies at 100, 500 and 1000 pedestrians, on
+Sequential, OpenMP (4 threads) and CUDA (block 256), across **three random seeds**
+(12345, 23456, 34567): 27 runs per seed set, 81 runs in total, each with a
+20,000-step budget. Results are reported as the mean and standard deviation over
+the seeds; the full tables and methodology are in
+[Phase 2 novelties](docs/phase2_novelties.md).
+
+![Phase 2 strategy benchmark](results/phase2_benchmark_seeds/charts/strategy_comparison.svg)
+
+| Crowd | Strategy | Evacuation time (s) | Avg per person (s) | Exposure | Peak congestion |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 100 | nearest exit | 90.10 ± 3.87 | 37.15 | 2.528 | 3.33 |
+| 100 | congestion-aware | 160.18 ± 8.99 | 51.35 | 2.197 | 2.25 |
+| 100 | congestion + hazard | 159.85 ± 0.74 | 114.61 | 0.621 | 1.75 |
+| 500 | nearest exit | 96.72 ± 0.59 | 37.98 | 2.530 | 11.67 |
+| 500 | congestion-aware | 218.39 ± 22.22 | 60.16 | 2.263 | 6.06 |
+| 500 | congestion + hazard | 169.61 ± 0.32 | 117.85 | 0.597 | 2.42 |
+| 1000 | nearest exit | 100.06 ± 0.61 | 38.12 | 2.393 | 18.89 |
+| 1000 | congestion-aware | 264.78 ± 11.58 | 69.94 | 2.381 | 9.22 |
+| 1000 | congestion + hazard | 177.94 ± 0.78 | 119.48 | 0.578 | 4.58 |
+
+Hazard-aware routing consistently reduces exposure and peak congestion, but it
+is not free: it sends people along safer, longer routes and therefore increases
+evacuation time. The table reports evacuation time, average per-person time,
+exposure and congestion separately so that trade-off is visible rather than
+hidden in a single score. All runs completed; no run left an agent trapped or
+used an emergency fallback in this scenario.
+
+The chart is generated from `results/phase2_benchmark_seeds/strategy_summary.csv`
+by `python scripts\phase2_plot.py`; it is not hand-drawn.
+
+## How the Sequential, OpenMP and CUDA backends work
+
+All three adaptive backends share one movement/route/hazard implementation and
+differ only in how per-agent work is executed:
+
+- **Sequential CPU** — the reference. Every pedestrian is updated in a single
+  loop with a deterministic ordering. It defines the expected aggregate result.
+- **OpenMP CPU** — the same loop parallelised across OpenMP threads. Each thread
+  updates a disjoint slice of pedestrians, then shared route/congestion state is
+  refreshed, so results match the sequential reference for the same inputs.
+- **CUDA GPU** — agents are copied to device memory and advanced by the real
+  `adaptive_step_kernel` (one thread per pedestrian). The host controller still
+  makes routing decisions and uploads them each step; no CPU physics fallback is
+  used. Kernel, transfer and controller times are reported separately.
+
+Parallelism changes floating-point evaluation order, so CUDA is checked for
+**aggregate** agreement (agent totals, evacuated/trapped counts, completion) and
+not exact per-pedestrian trajectories. OpenMP matches Sequential exactly for the
+same inputs.
+
+Adaptive runs use the Phase 2/3 command-line interface directly:
+
+```powershell
+# BUILDING.building BASE_PHYSICS.cfg ADAPTIVE.cfg OUTPUT_PREFIX [threads|block]
+.\build-all\Release\pcap_adaptive_sequential.exe `
+  buildings\phase3_civic_center.building `
+  configs\phase2_physics.cfg configs\phase2_hazard.cfg results\tmp\adaptive_seq
+
+.\build-all\Release\pcap_adaptive_openmp.exe `
+  buildings\phase3_civic_center.building `
+  configs\phase2_physics.cfg configs\phase2_hazard.cfg results\tmp\adaptive_omp 4
+
+.\build-all\Release\pcap_adaptive_cuda.exe `
+  buildings\phase3_civic_center.building `
+  configs\phase2_physics.cfg configs\phase2_hazard.cfg results\tmp\adaptive_cuda 256
+```
+
+Each run writes run, metrics, geometry and snapshot CSVs. The dashboard below
+launches exactly these executables and parses their output.
 
 ## Quick start
 

@@ -1,0 +1,53 @@
+{
+  "building": "phase3_civic_center",
+  "pedestrians": 200,
+  "backend": "sequential",
+  "strategy": "congestion_hazard",
+  "config": "phase2_physics.cfg",
+  "seed": 12345,
+  "max_steps": 12000,
+  "threads": 4,
+  "block_size": 256,
+  "snapshot_interval": 50,
+  "building_file": "phase3_civic_center.building",
+  "building_name": "phase3_civic_center",
+  "config_file": "phase2_physics.cfg",
+  "dt": 0.02,
+  "generated_spawns": {
+    "nw": 33,
+    "nc": 50,
+    "ne": 28,
+    "sw": 22,
+    "sc": 45,
+    "se": 22
+  },
+  "created": "2026-12-08T13:36:54",
+  "hazard_plan": [
+    {
+      "id": "fire_exit",
+      "kind": "fire",
+      "x": 4.405814340164596,
+      "y": 15.0,
+      "radius": 3.6,
+      "initial_intensity": 0.85,
+      "peak_intensity": 1.0,
+      "growth_rate": 0.004,
+      "spread_rate": 0.018,
+      "max_radius": 10.8,
+      "label": "Fire near West exit"
+    },
+    {
+      "id": "smoke_core",
+      "kind": "smoke",
+      "x": 32.0,
+      "y": 18.0,
+      "radius": 8.96,
+      "initial_intensity": 0.04,
+      "peak_intensity": 0.42,
+      "growth_rate": 0.003,
+      "spread_rate": 0.01,
+      "max_radius": 22.400000000000002,
+      "label": "Smoke plume"
+    }
+  ]
+}

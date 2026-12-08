@@ -1,0 +1,23 @@
+type,id,name,kind,index,x1,y1,x2,y2,nx,ny,radius,count,room_id
+building,three_room,three_room,,,0,0,30,10,,,,,
+room,west,West room,room,0,0,0,10,10,,,,,
+corridor,spine,Central corridor,corridor,1,10,0,20,10,,,,,
+room,east,East room,room,2,20,0,30,10,,,,,
+wall,,,,0,0,0,30,0,,,,,
+wall,,,,1,0,10,14,10,,,,,
+wall,,,,2,16,10,30,10,,,,,
+wall,,,,3,0,0,0,10,,,,,
+wall,,,,4,30,0,30,4,,,,,
+wall,,,,5,30,6,30,10,,,,,
+wall,,,,6,10,0,10,4,,,,,
+wall,,,,7,10,6,10,10,,,,,
+wall,,,,8,20,0,20,4,,,,,
+wall,,,,9,20,6,20,10,,,,,
+door,west_door,West door,,0,10,4,10,6,,,,,
+door,east_door,East door,,1,20,4,20,6,,,,,
+exit,main,Main exit,,0,30,4,30,6,1,0,,,
+exit,service,Service exit,,1,14,10,16,10,0,1,,,
+obstacle,,,,0,2,8,,,,,0.5,,
+spawn,west,,,0,1,1,9,9,,,,20,west
+spawn,spine,,,1,11,1,19,9,,,,10,spine
+spawn,east,,,2,21,1,29,9,,,,10,east

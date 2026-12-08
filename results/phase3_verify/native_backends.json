@@ -1,0 +1,29 @@
+{
+  "sequential": {
+    "exited": 72,
+    "active": 0,
+    "total": 72,
+    "trapped": 0,
+    "evacuation_time": 18.0547218,
+    "steps": 2673,
+    "has_new_fields": true
+  },
+  "openmp": {
+    "exited": 72,
+    "active": 0,
+    "total": 72,
+    "trapped": 0,
+    "evacuation_time": 18.0547218,
+    "steps": 2673,
+    "has_new_fields": true
+  },
+  "cuda": {
+    "exited": 72,
+    "active": 0,
+    "total": 72,
+    "trapped": 0,
+    "evacuation_time": 18.0547218,
+    "steps": 2673,
+    "has_new_fields": true
+  }
+}

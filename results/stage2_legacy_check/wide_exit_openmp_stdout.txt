@@ -1,0 +1,1 @@
+openmp (12 threads): 52/100 exited; update_ms=7.4299; metrics_ms=19.9647

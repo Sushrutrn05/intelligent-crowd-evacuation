@@ -1,0 +1,2 @@
+backend,threads,block_size,device,building,agents,steps,snapshot_interval,seed,dt,radius,preferred_speed,mass,relaxation_time,max_speed,interaction_strength,interaction_range,body_stiffness,interaction_cutoff,wall_strength,wall_range,rooms,walls,doors,exits,obstacles,spawns,components,kernel_ms,transfer_ms,total_ms
+openmp-building,2,0,,benchmark_hall,1000,4000,50,12345,0.0199999996,0.219999999,1.29999995,80,0.5,2.5,200,0.349999994,1200,2,200,0.25,5,14,4,2,0,5,1,4774.8864,0,4774.8864

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Evacuation Lab &middot; Phase 3 Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="brand-text">
+          <h1>Evacuation Lab</h1>
+          <p>Crowd dynamics &middot; Phase 3 dashboard</p>
+        </div>
+      </div>
+
+      <nav class="tabs" id="mainTabs">
+        <button class="tab active" data-view="simulate">Simulate</button>
+        <button class="tab" data-view="compare">Compare</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="server-pill" id="serverPill">
+          <span class="dot"></span><span id="serverText">Connecting&hellip;</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================== SIMULATE VIEW ===================== -->
+    <div class="view" id="simulateView">
+      <div class="content">
+        <aside class="sidebar left">
+          <div class="sidebar-scroll">
+            <section class="control-group">
+              <div class="group-head">
+                <h2>Scenario</h2>
+                <span class="group-hint">Real native run</span>
+              </div>
+
+              <label class="field">
+                <span>Building</span>
+                <select id="buildingSelect"></select>
+              </label>
+              <p class="field-note" id="buildingNote">&nbsp;</p>
+
+              <label class="field">
+                <span>Strategy</span>
+                <select id="strategySelect"></select>
+              </label>
+              <p class="field-note" id="strategyNote">&nbsp;</p>
+
+              <label class="field">
+                <span>Backend</span>
+                <select id="backendSelect"></select>
+              </label>
+
+              <div class="field-row" id="threadRow" hidden>
+                <label class="field">
+                  <span>OpenMP threads</span>
+                  <input type="number" id="threadsInput" min="1" max="64" value="4" />
+                </label>
+              </div>
+              <div class="field-row" id="blockRow" hidden>
+                <label class="field">
+                  <span>CUDA block size</span>
+                  <input type="number" id="blockInput" min="32" max="1024" step="32" value="256" />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Physics config</span>
+                <select id="configSelect"></select>
+              </label>
+            </section>
+
+            <section class="control-group">
+              <div class="group-head">
+                <h2>Crowd &amp; run</h2>
+                <span class="group-hint" id="crowdHint">300 people</span>
+              </div>
+
+              <label class="field">
+                <span>Crowd size <b id="crowdValue">300</b></span>
+                <input type="range" id="crowdRange" min="25" max="2000" step="25" value="300" />
+              </label>
+              <label class="field compact">
+                <span>Exact count</span>
+                <input type="number" id="crowdInput" min="1" max="5000" value="300" />
+              </label>
+
+              <div class="field-row">
+                <label class="field">
+                  <span>Seed</span>
+                  <input type="number" id="seedInput" min="0" max="4294967295" value="12345" />
+                </label>
+                <label class="field">
+                  <span>Max steps</span>
+                  <input type="number" id="stepsInput" min="50" max="50000" step="50" value="12000" />
+                </label>
+              </div>
+
+              <label class="field compact">
+                <span>Snapshot interval <em>(blank = auto)</em></span>
+                <input type="number" id="snapshotInput" min="1" max="5000" placeholder="auto" />
+              </label>
+            </section>
+
+            <div class="run-actions">
+              <button class="btn primary" id="runButton">
+                <span class="btn-icon">&#9654;</span><span>Start simulation</span>
+              </button>
+              <button class="btn ghost" id="cancelButton" disabled>Stop</button>
+            </div>
+
+            <p class="run-hint" id="runHint">Pick a scenario and start a run. The dashboard drives the real compiled backend.</p>
+          </div>
+        </aside>
+
+        <main class="center">
+          <section class="stage">
+            <div class="stage-head">
+              <div class="stage-title">
+                <h2 id="stageTitle">No run yet</h2>
+                <p id="stageSubtitle">Floor plan preview</p>
+              </div>
+              <div class="stage-chips">
+                <span class="chip" id="chipBackend">backend &mdash;</span>
+                <span class="chip" id="chipStrategy">strategy &mdash;</span>
+                <span class="chip" id="chipAgents">0 people</span>
+              </div>
+            </div>
+
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="simCanvas"></canvas>
+              <div class="canvas-empty" id="canvasEmpty">
+                <div class="empty-icon">&#127968;</div>
+                <p>Press <b>Start simulation</b> to generate live routes, heatmaps and analytics.</p>
+              </div>
+              <div class="canvas-badge" id="canvasBadge" hidden></div>
+            </div>
+
+            <div class="playback">
+              <div class="playback-buttons">
+                <button class="icon-btn" id="playPause" title="Pause / resume" disabled>&#10074;&#10074;</button>
+                <button class="icon-btn" id="resetBtn" title="Restart playback" disabled>&#8634;</button>
+              </div>
+              <div class="timeline">
+                <input type="range" id="timeline" min="0" max="0" value="0" step="1" disabled />
+                <div class="timeline-meta">
+                  <span id="frameLabel">Frame 0 / 0</span>
+                  <span id="timeLabel">t = 0.0 s</span>
+                </div>
+              </div>
+              <div class="speed">
+                <span>Speed</span>
+                <input type="range" id="speedRange" min="0.25" max="8" step="0.25" value="1" />
+                <b id="speedValue">1.0&times;</b>
+              </div>
+            </div>
+
+            <div class="layer-toggle" id="layerToggles">
+              <label><input type="checkbox" id="toggleRoutes" checked /> Routes</label>
+              <label><input type="checkbox" id="toggleCongestion" checked /> Congestion heatmap</label>
+              <label><input type="checkbox" id="toggleHazards" checked /> Fire &amp; smoke</label>
+              <label><input type="checkbox" id="toggleLabels" checked /> Labels</label>
+              <label><input type="checkbox" id="toggleEvacuated" checked /> Evacuated</label>
+            </div>
+          </section>
+
+          <div class="kpi-grid" id="kpiGrid"></div>
+        </main>
+
+        <aside class="sidebar right">
+          <div class="analytics-head">
+            <h2>Analytics</h2>
+            <div class="mini-tabs" id="analyticTabs">
+              <button class="mini-tab active" data-tab="overview">Overview</button>
+              <button class="mini-tab" data-tab="exits">Exits</button>
+              <button class="mini-tab" data-tab="backend">Backend</button>
+            </div>
+          </div>
+          <div class="analytics-body">
+            <div class="analytic-pane active" id="pane-overview">
+              <div class="metric-list" id="overviewMetrics"></div>
+              <div class="chart-card">
+                <div class="chart-head"><h3>Active people over time</h3><span id="chartLegendA"></span></div>
+                <canvas class="mini-chart" id="chartActive" height="150"></canvas>
+              </div>
+              <div class="chart-card">
+                <div class="chart-head"><h3>Hazard exposure</h3><span>avg intensity</span></div>
+                <canvas class="mini-chart" id="chartExposure" height="150"></canvas>
+              </div>
+              <div class="log-card">
+                <div class="chart-head"><h3>Run log</h3><span id="logStatus">idle</span></div>
+                <pre id="runLog">No run yet.</pre>
+              </div>
+            </div>
+
+            <div class="analytic-pane" id="pane-exits">
+              <div class="exit-list" id="exitList"></div>
+            </div>
+
+            <div class="analytic-pane" id="pane-backend">
+              <div class="metric-list" id="backendMetrics"></div>
+              <div class="chart-card">
+                <div class="chart-head"><h3>Throughput</h3><span>steps / second</span></div>
+                <canvas class="mini-chart" id="chartThroughput" height="140"></canvas>
+              </div>
+              <div class="log-card">
+                <div class="chart-head"><h3>Command</h3></div>
+                <pre id="commandLog">No run yet.</pre>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ===================== COMPARE VIEW ===================== -->
+    <div class="view hidden" id="compareView">
+      <div class="compare-shell">
+        <header class="compare-head">
+          <div>
+            <h2>Strategy comparison</h2>
+            <p>Run the same building, crowd and seed across strategies, then compare outcomes side by side.</p>
+          </div>
+          <div class="compare-actions">
+            <button class="btn primary" id="compareRunButton">Run comparison</button>
+            <button class="btn ghost" id="compareClearButton" disabled>Clear</button>
+          </div>
+        </header>
+
+        <div class="compare-config">
+          <label class="check-chip"><input type="checkbox" value="baseline" checked /> <span style="--chip:#ff9d4d">Nearest exit</span></label>
+          <label class="check-chip"><input type="checkbox" value="congestion" checked /> <span style="--chip:#37c5e0">Congestion-aware</span></label>
+          <label class="check-chip"><input type="checkbox" value="congestion_hazard" checked /> <span style="--chip:#a78bfa">Congestion + hazard-aware</span></label>
+          <span class="compare-note" id="compareNote">Uses the scenario settings from the Simulate tab.</span>
+        </div>
+
+        <div class="compare-runs" id="compareRuns"></div>
+
+        <div class="compare-grid" id="compareGrid">
+          <div class="compare-empty" id="compareEmpty">
+            <div class="empty-icon">&#128202;</div>
+            <p>Run a comparison to see completion, evacuation time, hazard exposure, congestion and throughput side by side.</p>
+          </div>
+        </div>
+
+        <div class="chart-card wide hidden" id="compareChartCard">
+          <div class="chart-head"><h3>Active people over time</h3><span id="compareChartLegend"></span></div>
+          <canvas class="mini-chart" id="compareChart" height="230"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

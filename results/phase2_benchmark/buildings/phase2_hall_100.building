@@ -1,0 +1,34 @@
+# Generated Phase 2 benchmark building. Geometry matches the Phase 1 five-room
+# hall; only the spawn distribution is intentionally left-heavy. Crowd: 100.
+name = phase2_hall
+bounds = 0,0,200,30
+room = r0,Room 0,0,0,40,30
+room = r1,Room 1,40,0,80,30
+room = r2,Room 2,80,0,120,30
+room = r3,Room 3,120,0,160,30
+room = r4,Room 4,160,0,200,30
+wall = 0,0,200,0
+wall = 0,30,200,30
+wall = 0,0,0,10
+wall = 0,20,0,30
+wall = 200,0,200,10
+wall = 200,20,200,30
+wall = 40,0,40,10
+wall = 40,20,40,30
+wall = 80,0,80,10
+wall = 80,20,80,30
+wall = 120,0,120,10
+wall = 120,20,120,30
+wall = 160,0,160,10
+wall = 160,20,160,30
+door = d0,Door 0,40,10,40,20
+door = d1,Door 1,80,10,80,20
+door = d2,Door 2,120,10,120,20
+door = d3,Door 3,160,10,160,20
+exit = left,Left exit,0,10,0,20,-1,0
+exit = right,Right exit,200,10,200,20,1,0
+spawn = r0,50
+spawn = r1,25
+spawn = r2,15
+spawn = r3,8
+spawn = r4,2

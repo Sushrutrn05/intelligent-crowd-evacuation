@@ -1,0 +1,1 @@
+cuda: 52/100 exited; total_ms=131.178; kernel_ms=37.4409; transfer_ms=0.515; metrics_ms=49.8959
